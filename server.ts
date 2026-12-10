@@ -20,6 +20,23 @@ function getAIClient() {
   });
 }
 
+// Khi mô hình chính quá tải (503/429) hoặc không có, tự thử mô hình dự phòng.
+const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-flash-latest'];
+type GenParams = Omit<Parameters<GoogleGenAI['models']['generateContent']>[0], 'model'>;
+async function generateWithFallback(ai: GoogleGenAI, params: GenParams) {
+  let lastErr: unknown;
+  for (const model of GEMINI_MODELS) {
+    try {
+      return await ai.models.generateContent({ ...params, model });
+    } catch (e) {
+      lastErr = e;
+      const msg = String((e as Error)?.message || e);
+      if (!/503|UNAVAILABLE|429|RESOURCE_EXHAUSTED|404|NOT_FOUND|overload|high demand/i.test(msg)) throw e;
+    }
+  }
+  throw lastErr;
+}
+
 // Simple in-memory caches for fast repeated lookups and TTS playback
 const ttsCache = new Map<string, string>();
 const dictCache = new Map<string, unknown>();
@@ -304,8 +321,7 @@ ${contextSentence ? `Câu ngữ cảnh trong sách: "${contextSentence}"` : ''}
 Hãy cung cấp thông tin từ điển chuyên dụng thật chi tiết, dễ hiểu cho người Việt học tiếng Trung.`;
 
       const ai = getAIClient();
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
+      const response = await generateWithFallback(ai, {
         contents: prompt,
         config: {
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
