@@ -2,6 +2,7 @@ import express from 'express';
 import compression from 'compression';
 import { createStore } from './server/store';
 import { createApiRouter } from './server/api';
+import { stripLeadingOrdinal } from './src/utils/speechText';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import dotenv from 'dotenv';
@@ -244,7 +245,7 @@ async function startServer() {
         ? voiceName
         : 'Kore';
 
-      const cleanText = text.trim();
+      const cleanText = stripLeadingOrdinal(text.trim()).trim() || text.trim();
       const cacheKey = `${validVoice}:${slow ? 'slow' : 'normal'}:${cleanText}`;
       if (ttsCache.has(cacheKey)) {
         res.json({

@@ -1,3 +1,4 @@
+import { stripLeadingOrdinal } from './speechText';
 export interface PlayTrackItem {
   id: string;
   hanzi: string;
@@ -244,7 +245,7 @@ class BookAudioController {
 
     const persona = VOICE_PERSONAS[voiceName] || VOICE_PERSONAS.Kore;
 
-    const cleanHanzi = text
+    const cleanHanzi = stripLeadingOrdinal(text)
       .replace(/Định ngữ \+ 的/g, '的')
       .replace(/\(|\)|\./g, ' ')
       .trim();

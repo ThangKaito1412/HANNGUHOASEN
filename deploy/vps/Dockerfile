@@ -6,6 +6,7 @@ COPY package.json package-lock.json ./
 RUN npm install --omit=dev --legacy-peer-deps --no-audit --no-fund && npm cache clean --force
 COPY server.ts ./
 COPY server ./server
+COPY src ./src
 COPY dist ./dist
 COPY private ./private
 EXPOSE 3000
