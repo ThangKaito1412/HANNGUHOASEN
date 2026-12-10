@@ -1,0 +1,28 @@
+# Hán Ngữ Hoa Sen trên VPS chung: chạy trong mạng Docker "fuheng-net", dùng PostgreSQL và Caddy có sẵn.
+# Cấu hình bí mật (GEMINI_API_KEY, DATABASE_URL, SESSION_SECRET) nằm trong hoasen.env trên máy chủ, KHÔNG đưa lên Git.
+name: hoasen
+services:
+  app:
+    build: .
+    image: hoasen-app:latest
+    container_name: hs-app
+    restart: unless-stopped
+    env_file: ./hoasen.env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      TZ: Asia/Ho_Chi_Minh
+    mem_limit: 400m
+    networks: [fuheng]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/content/q1/textbook').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } }
+
+networks:
+  fuheng:
+    external: true
+    name: fuheng-net

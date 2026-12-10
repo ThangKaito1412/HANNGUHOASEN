@@ -65,10 +65,11 @@ class PgStore implements Store {
   constructor(private url: string) {}
   async init() {
     const {default: pg} = await import('pg');
-    const local = /localhost|127\.0\.0\.1/.test(this.url);
+    // Không dùng SSL khi kết nối nội bộ (localhost, hoặc có ?sslmode=disable như PostgreSQL trong Docker)
+    const noSsl = /localhost|127\.0\.0\.1/.test(this.url) || /sslmode=disable/i.test(this.url);
     this.pool = new pg.Pool({
       connectionString: this.url,
-      ssl: local ? undefined : {rejectUnauthorized: false},
+      ssl: noSsl ? undefined : {rejectUnauthorized: false},
       max: 5,
     });
     await this.pool.query(
